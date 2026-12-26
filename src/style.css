@@ -1,0 +1,123 @@
+:root {
+  color-scheme: light;
+  --ink: #171c33; --muted: #596080; --line: #e1e5f2; --faint: #ccd2e6; --bg: #f3f5fc; --card: #fff;
+  --ust: #3d5afe; --alt: #07796c; --merkez: #a8356f; --c: var(--ust); --tint: #e9edff;
+  font: 400 1.125rem/1.5 'Onest Variable', system-ui, sans-serif; color: var(--ink); background: var(--bg);
+}
+.d-ust { --c: var(--ust); --tint: #e9edff } .d-alt { --c: var(--alt); --tint: #dff5f0 } .d-merkez { --c: var(--merkez); --tint: #fce9f2 }
+* { box-sizing: border-box }
+body { margin: 0 }
+main { max-width: 76rem; margin: 0 auto; padding: 1rem 1rem calc(6.5rem + env(safe-area-inset-bottom)) }
+main.narrow { max-width: 60rem; padding-bottom: 1.5rem }
+h1 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.02em; font-weight: 700; margin: 0 0 .375rem; text-wrap: balance }
+h2 { font-size: 1.3125rem; line-height: 1.25; letter-spacing: -.01em; font-weight: 700; margin: 0 0 .5rem }
+p { margin: 0 0 .75rem }
+button, input, textarea { font: inherit; color: inherit }
+.muted { color: var(--muted) } .center { text-align: center; padding-top: 30vh }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .5rem 1.375rem; border: 0; border-radius: 1rem; background: var(--c); color: #fff; font-weight: 650; cursor: pointer; text-decoration: none; transition: filter .15s, transform .1s }
+.btn:hover { filter: brightness(.93) } .btn:active { transform: scale(.98) }
+.btn.big { width: 100%; min-height: 4rem; font-size: 1.3125rem }
+.btn.quiet { background: var(--tint); color: var(--c) }
+.btn:disabled { opacity: .45; cursor: default; filter: none }
+.link { display: block; margin: 2rem auto 0; padding: .75rem; background: none; border: 0; color: var(--muted); font-size: 1rem; cursor: pointer; text-decoration: underline; text-underline-offset: .2em }
+.panel { background: var(--card); border-radius: 1.5rem; padding: 1.25rem } .panel > :last-child { margin-bottom: 0 } .panel .btn { margin-top: .75rem }
+.kicker { color: var(--c); font-weight: 650; margin: 0 }
+.note { background: #fff3cf; border-radius: 1rem; padding: .75rem 1rem; color: #4d3a00 }
+
+/* ---- frame ---- */
+.appbar { max-width: 76rem; margin: 0 auto; padding: 1rem 1rem 0 }
+.brand { display: flex; align-items: center; gap: .625rem; font-weight: 700; letter-spacing: -.01em }
+.logo { width: 2.25rem; height: 2.25rem; flex: none }
+nav { position: fixed; z-index: 2; inset: auto 0 0; display: flex; gap: .375rem; padding: .5rem .75rem calc(.5rem + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line) }
+nav a { flex: 1; display: grid; place-items: center; min-height: 3.25rem; padding: 0 1.5rem; border-radius: 1rem; color: var(--muted); font-weight: 650; text-decoration: none }
+nav a[aria-current] { background: var(--ink); color: #fff }
+.top { display: grid; gap: .5rem; margin: .5rem 0 1.25rem } .top p { margin: 0; color: var(--muted) } .top .range { font-weight: 650; color: var(--ink) }
+.offline { position: sticky; top: 0; z-index: 3; margin: 0; padding: .5rem 1rem; text-align: center; background: var(--ink); color: #fff; font-size: 1rem }
+
+/* ---- week ---- */
+.board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; background: var(--card); border-radius: 1.5rem; padding: .375rem }
+.col { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .625rem .125rem; border: 0; border-radius: 1.125rem; background: none; cursor: pointer; text-align: left; min-width: 0 }
+.colhead { display: grid; justify-items: center; gap: .25rem; color: var(--muted); font-size: .9375rem }
+.colhead b { display: grid; place-items: center; width: 2.375rem; height: 2.375rem; border-radius: 50%; color: var(--ink); font-size: 1.125rem; font-weight: 650 }
+.col.now .colhead b { background: var(--ink); color: #fff }
+.col[aria-pressed=true] { background: var(--tint); } .col.rest[aria-pressed=true] { background: var(--bg) }
+.long, .slottext { display: none }
+.slot { display: grid; place-items: center; height: 2.5rem }
+.mark { width: 1.5rem; height: 2.25rem } .restdot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--faint) }
+
+.detail { background: var(--card); border-radius: 1.5rem; padding: 1.25rem; margin-top: .75rem }
+.detail header { display: grid; gap: 1rem } .detail header p { margin: 0; color: var(--muted) } .detail header .kicker { color: var(--c) } .detail h2 { font-size: 1.625rem; margin: .125rem 0 }
+.tiles { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 1rem .75rem }
+.tiles li { display: grid; align-content: start; line-height: 1.3 } .tiles b { font-weight: 650; font-size: 1.0625rem } .tiles span { color: var(--muted); font-size: 1rem }
+.tiles svg { width: 100%; height: 8.5rem; background: var(--bg); border-radius: 1rem; margin-bottom: .5rem }
+
+/* ---- summary ---- */
+.sum { display: grid; gap: .75rem }
+.pager { display: flex; gap: .5rem } .pager .btn { flex: 1; background: var(--card); color: var(--ink) }
+.score { display: grid; justify-items: center; text-align: center; align-content: center } .score p { font-size: 1.1875rem; font-weight: 650; text-wrap: balance }
+.ring { width: 11rem; margin-bottom: .75rem } .ring text { font-size: 34px; font-weight: 700; letter-spacing: -.02em; fill: var(--ink) }
+.days { display: grid; align-content: center; padding-block: .375rem }
+.days article { display: grid; grid-template-columns: 2rem 1fr 1fr; gap: .625rem 1rem; align-items: center; padding: 1rem 0 } .days article + article { border-top: 1px solid var(--line) }
+.days .who { grid-column: 2 / -1 } .days h2 { margin: 0 } .days p { margin: 0; color: var(--muted) } .days .extra { grid-column: 2 / -1 }
+.meter { display: grid; gap: .375rem; font-weight: 650; font-size: 1.0625rem } .meter:nth-of-type(2) { grid-column: 2 }
+.dots { display: flex; gap: .25rem; height: .625rem } .dots i { flex: 1; border-radius: 1rem; background: var(--line) } .dots .on { background: var(--c) }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem } .chips li { background: #ffe9e2; color: #7c2a12; border-radius: 1rem; padding: .5rem 1rem }
+.changes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem } .pain { align-self: start } .changes li { display: grid; align-content: start; padding-left: 1.25rem; position: relative; line-height: 1.35 } .changes li::before { content: ''; position: absolute; left: 0; top: .4em; width: .625rem; height: .625rem; border-radius: 50%; background: var(--c) } .changes span { color: var(--muted) }
+
+/* ---- workout ---- */
+progress { width: 100%; min-width: 0; height: .625rem; appearance: none; border: 0; border-radius: 1rem; overflow: hidden; background: var(--line) }
+progress::-webkit-progress-bar { background: var(--line) } progress::-webkit-progress-value { background: var(--c); border-radius: 1rem } progress::-moz-progress-bar { background: var(--c) }
+.bar { grid-area: bar; display: flex; align-items: center; gap: 1rem; margin-bottom: .75rem }
+.figure { position: relative; background: var(--card); border-radius: 1.5rem; overflow: hidden; margin: .5rem 0 1rem }
+.figure svg { display: block; width: 100%; height: min(36vh, 24rem) }
+.figure-toggle { position: absolute; right: .625rem; top: .625rem; min-height: 2.75rem; padding: 0 .875rem; border: 0; border-radius: .875rem; background: var(--bg); color: var(--muted); font-size: 1rem; cursor: pointer }
+.amount { margin: 0; font-size: 1.75rem; line-height: 1.2; font-weight: 700; color: var(--c) }
+.actions { display: grid; gap: .625rem; margin-top: 1.25rem }
+.workout .actions { position: sticky; bottom: 0; padding: .75rem 0; background: linear-gradient(transparent, var(--bg) .75rem) }
+.workout.timed .actions { position: static } .timed .figure svg { height: min(26vh, 20rem) }
+.timer { text-align: center; margin: .5rem 0 1rem }
+.clock { font-size: clamp(3.5rem, 20vw, 5.5rem); line-height: 1.1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--c) }
+.timer .btn { margin-top: .875rem } .timer .muted { margin: .5rem 0 0; min-height: 1.5em }
+.intro h2 { margin-top: 1.5rem }
+.moves { padding: 0; margin: 0; list-style: none; display: grid } .moves li { display: grid; padding: .75rem 0; border-top: 1px solid var(--line) } .moves span { color: var(--muted) } .moves b { font-weight: 650 }
+
+/* ---- forms ---- */
+.survey { max-width: 36rem; margin: 0 auto } .survey h2 { margin-top: 1.75rem }
+.opts { display: grid; gap: .625rem; margin: 1rem 0 } .opts.two { grid-template-columns: 1fr 1fr } .opts.three { grid-template-columns: repeat(3, 1fr) }
+.opt { min-height: 3.75rem; padding: .5rem 1rem; border: 0; border-radius: 1rem; background: var(--card); font-weight: 650; cursor: pointer; box-shadow: inset 0 0 0 1.5px var(--faint) }
+.opts.three .opt { padding: .5rem .25rem } .opt.on { background: var(--c); color: #fff; box-shadow: none }
+fieldset { border: 0; margin: 1.25rem 0 0; padding: 0 } legend { font-weight: 650; padding: 0 }
+.check { display: flex; gap: .75rem; align-items: flex-start; padding: .625rem 0; cursor: pointer } .check input { flex: none; width: 1.75rem; height: 1.75rem; margin: 0; accent-color: var(--c) }
+.field { display: grid; gap: .375rem; font-weight: 650; margin-top: 1rem }
+.field input, .field textarea { width: 100%; min-height: 3.5rem; padding: .75rem 1rem; border: 1.5px solid #8a92b2; border-radius: 1rem; background: var(--card); font-weight: 400 }
+.login { max-width: 24rem; margin: 8vh auto 0 } .login .logo { width: 4rem; height: 4rem; margin-bottom: 1rem } .login .btn { margin-top: 1.5rem }
+.error { color: #b3261e; font-weight: 650; margin: .75rem 0 0 }
+
+@media (min-width: 60rem) {
+  h1 { font-size: 2.25rem }
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 2rem 0 }
+  nav { position: static; padding: .25rem; border: 0; border-radius: 1.25rem } nav a { min-height: 2.75rem }
+  main { padding: 1.5rem 2rem 2rem }
+  .top { grid-template-columns: 1fr auto; align-items: end; margin: .75rem 0 1.5rem } .top .range { font-size: 1.25rem }
+  .board { gap: .5rem; padding: .75rem }
+  .col { align-items: stretch; gap: .75rem; padding: .75rem .5rem .5rem; min-height: 14.5rem; transition: background .15s } .col:hover { background: var(--bg) }
+  .colhead { grid-template-columns: 1fr auto; align-items: center; justify-items: start; padding: 0 .375rem; font-size: 1rem } .colhead b { width: 2.25rem; height: 2.25rem }
+  .long { display: inline } .short { display: none }
+  .slot { flex: 1; height: auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: .75rem; padding: .875rem; border-radius: 1rem; background: var(--tint) }
+  .slottext { display: grid; line-height: 1.35; font-size: 1rem } .slottext b { font-size: 1.0625rem; font-weight: 700; color: var(--c) }
+  .slot .mark { width: 2rem; height: 3rem } .done .slot .mark { height: 2rem }
+  .slot.off { background: none; color: var(--muted); padding-bottom: .875rem } .slot.off .restdot { visibility: hidden }
+  .col[aria-pressed=true] { background: none; box-shadow: inset 0 0 0 2.5px var(--ink) } .col.work[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--c) }
+  .detail { padding: 1.75rem; margin-top: 1rem } .detail header { grid-template-columns: 1fr auto; align-items: center } .detail .btn.big { width: auto; padding-inline: 3rem }
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem }
+  .sum { grid-template-columns: 20rem 1fr; gap: 1rem } .panel { padding: 1.75rem } .days { padding-block: .5rem }
+  .days article { grid-template-columns: 2rem 1fr 11rem 11rem; padding: 1.25rem 0; column-gap: 1.5rem } .days .who { grid-column: 2 } .meter:nth-of-type(2) { grid-column: auto }
+  .changes ul { grid-template-columns: 1fr 1fr }
+  .workout:not(:has(.pause)) { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-areas: 'bar bar' 'fig head' 'fig body'; grid-template-rows: auto auto 1fr; column-gap: 2.5rem }
+  .workout .head { grid-area: head; padding-top: 1rem } .workout .figure { grid-area: fig; align-self: start; margin: 0 } .workout .body { grid-area: body; padding-top: 1rem }
+  .workout .figure svg, .workout.timed .figure svg { height: min(65vh, 32rem) } .workout .actions { position: static }
+  .pause, .intro { max-width: 34rem; margin: 0 auto }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
