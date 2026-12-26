@@ -33,10 +33,36 @@ export const DAY_NAMES: Record<Day, string> = {
   merkez: 'Karın ve Denge',
 }
 
-export const WARMUP = [
-  { name: 'Oturarak yavaş yürüyüş', sec: 90 },
-  { name: 'Ayak bileklerini çevirme', sec: 60 },
-  { name: 'Elleri açıp kapama', sec: 60 },
+export interface WarmupMove {
+  name: string
+  how: string
+  sec: number
+  /** Main joint it moves. Left out when the exercise, at its current level, does not use that joint. */
+  joint: Joint
+  /** Exercise ids it prepares for. Every exercise needs at least one move. */
+  prepares: string[]
+}
+
+/** In the order they are done. generator.warmupFor() picks the ones that fit a session. Arms stay below shoulder height. */
+export const WARMUP: WarmupMove[] = [
+  { name: 'Oturarak yavaş yürüyüş', sec: 50, joint: 'kalca', prepares: ['kalk-otur', 'oturarak-yuruyus'],
+    how: 'Dik otur. Yürür gibi ayaklarını sırayla biraz kaldır.' },
+  { name: 'Kolları hafifçe sallama', sec: 50, joint: 'omuz', prepares: ['kol-bukme', 'kurek-sikma', 'bastirma'],
+    how: 'Kolların yanında gevşek dursun. Yavaşça öne ve arkaya salla. Ellerin bel hizasını geçmesin.' },
+  { name: 'Boş elle dirsek büküp açma', sec: 50, joint: 'dirsek', prepares: ['kol-bukme', 'kurek-sikma', 'bastirma'],
+    how: 'Dirseklerin gövdenin yanında kalsın. Ağırlık almadan yavaşça bük ve aç.' },
+  { name: 'Boş elle bilek oynatma', sec: 50, joint: 'bilek', prepares: ['bilek-bukme', 'bastirma'],
+    how: 'Ön kollarını uyluklarına koy. Bileklerini yavaşça yukarı ve aşağı oynat.' },
+  { name: 'Elleri açıp kapama', sec: 50, joint: 'bilek', prepares: ['havlu-sikma', 'bilek-bukme'],
+    how: 'Parmaklarını rahatça aç, sonra yumuşak bir yumruk yap.' },
+  { name: 'Hafifçe öne eğilip doğrulma', sec: 50, joint: 'bel', prepares: ['karin-sikma', 'oturarak-yuruyus', 'yaslanma'],
+    how: 'Ellerin uyluklarında dursun. Sırtın düz kalsın. Biraz öne eğil, sonra yavaşça doğrul.' },
+  { name: 'Dizleri hafifçe açıp bükme', sec: 50, joint: 'diz', prepares: ['kalk-otur', 'diz-acma'],
+    how: 'Bir ayağını yerden biraz kaldırıp öne uzat, geri getir. Bacak değiştirerek devam et.' },
+  { name: 'Dizleri yana açıp kapama', sec: 50, joint: 'kalca', prepares: ['yana-acma'],
+    how: 'Ayakların yerde kalsın. Dizlerini yavaşça yana aç, sonra ortaya getir.' },
+  { name: 'Ayak bileklerini çevirme', sec: 50, joint: 'ayak_bilegi', prepares: ['topuk-kaldirma', 'ayak-ucu', 'agirlik-aktarma', 'denge'],
+    how: 'Bir ayağını biraz kaldır, bileğini yavaşça çevir. Sonra diğer ayağına geç.' },
 ]
 
 export const COOLDOWN = [

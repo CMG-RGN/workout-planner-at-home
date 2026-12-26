@@ -1,5 +1,5 @@
 import { COOLDOWN, EXERCISES, WARMUP, exerciseById } from './exercises'
-import type { Day, Joint } from './exercises'
+import type { Day, Joint, WarmupMove } from './exercises'
 
 export const RULES = {
   startSets: 3,
@@ -13,6 +13,7 @@ export const RULES = {
   fourDayWeeks: 8,
   /** A week is active if at least this share of its exercises was done. */
   activeShare: 0.6,
+  maxWarmupMoves: 6,
   maxIncreasesPerDay: 3,
   easyStreakNeeded: 2,
 } as const
@@ -78,9 +79,21 @@ export const exercise = (id: string) => {
   return e
 }
 
+/**
+ * Warm-up for exactly these exercises, whichever group or weekday they come from.
+ * A long mixed session keeps the moves that prepare the most exercises.
+ */
+export function warmupFor(items: PlanItem[]): WarmupMove[] {
+  const active = items.filter((i) => !i.paused)
+  const uses = (w: WarmupMove) => active.filter((i) =>
+    w.prepares.includes(i.exerciseId) && exercise(i.exerciseId).levels[i.level].joints.includes(w.joint)).length
+  const kept = WARMUP.filter((w) => uses(w) > 0).sort((a, b) => uses(b) - uses(a)).slice(0, RULES.maxWarmupMoves)
+  return WARMUP.filter((w) => kept.includes(w))
+}
+
 /** Whole session: warm-up, sets, a rest after every set but the last, 20 s setup each, cool-down. */
 export function estimateMinutes(items: PlanItem[]): number {
-  let sec = [...WARMUP, ...COOLDOWN].reduce((s, x) => s + x.sec, 0)
+  let sec = [...warmupFor(items), ...COOLDOWN].reduce((s, x) => s + x.sec, 0)
   for (const it of items) {
     if (it.paused) continue
     const e = exercise(it.exerciseId)

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { EXERCISES } from './exercises'
-import { DAYS, RULES, estimateMinutes, firstPlan, keyOf, nextPlan } from './generator'
+import { EXTRA_SCENES } from '../figure/scenes'
+import { COOLDOWN, EXERCISES, WARMUP } from './exercises'
+import { DAYS, RULES, estimateMinutes, firstPlan, keyOf, nextPlan, warmupFor } from './generator'
 import type { Plan, SessionLog } from './generator'
 
 const week = (p: Plan, over: Partial<SessionLog> = {}): SessionLog[] => DAYS.map((d) => ({
@@ -25,6 +26,35 @@ describe('first plan', () => {
     }
   })
   it('start levels exist', () => { for (const e of EXERCISES) expect(e.levels[e.startLevel]).toBeDefined() })
+})
+
+describe('warm-up', () => {
+  const names = (items: Plan['days']['ust']) => warmupFor(items).map((w) => w.name)
+  const LEGS = ['kalca', 'diz', 'ayak_bilegi'], ARMS = ['omuz', 'dirsek', 'bilek']
+  it('matches the body part of each day', () => {
+    const { ust, alt, merkez } = firstPlan().days
+    for (const d of [ust, alt, merkez]) expect(warmupFor(d)).toHaveLength(4)
+    for (const w of warmupFor(ust)) expect(ARMS).toContain(w.joint)
+    for (const w of warmupFor(alt)) expect(LEGS).toContain(w.joint)
+    for (const w of warmupFor(merkez)) expect([...LEGS, 'bel']).toContain(w.joint)
+    expect(warmupFor(merkez).map((w) => w.joint)).toContain('bel')
+  })
+  it('covers every exercise at every level', () => {
+    for (const e of EXERCISES) e.levels.forEach((_, level) =>
+      expect(warmupFor([{ exerciseId: e.id, level, sets: 3, amount: 8, restSec: 60, easyStreak: 0, paused: false }]).length, e.id).toBeGreaterThan(0))
+  })
+  it('follows exercises moved to another day, up to 6 moves', () => {
+    const { ust, alt, merkez } = firstPlan().days
+    const mixed = names([...alt, ust.find((i) => i.exerciseId === 'havlu-sikma')!])
+    expect(mixed).toEqual(expect.arrayContaining([...names(alt), 'Elleri açıp kapama']))
+    expect(warmupFor([...ust, ...alt, ...merkez])).toHaveLength(6)
+  })
+  it('does not move a sore shoulder', () => {
+    const p = firstPlan()
+    const n = nextPlan(p, week(p, { pains: [{ joint: 'omuz', level: 1, sharp: false }] }))
+    for (const d of DAYS) expect(warmupFor(n.days[d]).map((w) => w.joint)).not.toContain('omuz')
+  })
+  it('every timed move has a figure', () => { for (const w of [...WARMUP, ...COOLDOWN]) expect(EXTRA_SCENES[w.name], w.name).toBeDefined() })
 })
 
 describe('progression', () => {

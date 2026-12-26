@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Figure, sceneFor, sceneForTimed } from '../figure/Figure'
-import { COOLDOWN, EXERCISES, WARMUP } from '../plan/exercises'
-import { exercise } from '../plan/generator'
+import { COOLDOWN, EXERCISES } from '../plan/exercises'
+import { exercise, warmupFor } from '../plan/generator'
 import type { PlanItem } from '../plan/generator'
 import { minutes } from '../plan/week'
 import type { Entry, PlanRow } from '../plan/week'
@@ -18,7 +18,7 @@ export const readProgress = (planId: string, list: Entry[]): Progress | null => 
 const STANDING = new Set(EXERCISES.flatMap((e) => e.levels).filter((l) => /^Ayakta|Durma$|^Kalk Otur/.test(l.name)).map((l) => l.name))
 
 type Step =
-  | { kind: 'timed'; title: string; name: string; sec: number }
+  | { kind: 'timed'; title: string; name: string; sec: number; how?: string }
   | { kind: 'set'; item: PlanItem; index: number; set: number }
   | { kind: 'rest'; sec: number }
 
@@ -26,7 +26,7 @@ function stepsOf(items: PlanItem[]): Step[] {
   const sets = items.flatMap((item, index) =>
     Array.from({ length: item.sets }, (_, k): Step[] => [{ kind: 'set', item, index, set: k + 1 }, { kind: 'rest', sec: item.restSec }]).flat())
   return [
-    ...WARMUP.map((w): Step => ({ kind: 'timed', title: 'Isınma', ...w })),
+    ...warmupFor(items).map(({ name, sec, how }): Step => ({ kind: 'timed', title: 'Isınma', name, sec, how })),
     ...sets,
     ...COOLDOWN.map((w): Step => ({ kind: 'timed', title: 'Soğuma', ...w })),
   ]
@@ -126,7 +126,7 @@ export function Workout({ plan, offset, list, preview }: { plan: PlanRow; offset
     : `${exercise(upcoming.item.exerciseId).levels[upcoming.item.level].name}, set ${upcoming.set}`
 
   return (
-    <div className={`workout ${cls} ${s.kind === 'timed' || (s.kind === 'set' && exercise(s.item.exerciseId).unit === 'saniye') ? 'timed' : ''}`} key={p.step}>
+    <div className={`workout ${cls} ${s.kind === 'timed' || (s.kind === 'set' && exercise(s.item.exerciseId).unit === 'saniye') ? 'timed' : ''} ${s.kind === 'timed' && s.how ? 'guided' : ''}`} key={p.step}>
       <div className="bar">
         <progress max={steps.length} value={p.step} aria-label="Antrenmanın ne kadarı bitti" />
         <button className="btn quiet" onClick={() => finish()}>Bitir</button>
@@ -136,6 +136,7 @@ export function Workout({ plan, offset, list, preview }: { plan: PlanRow; offset
         <div className="head"><p className="kicker">{s.title}</p><h1>{s.name}</h1></div>
         <Figure scene={sceneForTimed(s.name)} seconds={7} />
         <div className="body"><Timer sec={s.sec} auto={false} />
+          {s.how && <p>{s.how}</p>}
           <div className="actions"><button className="btn big" onClick={() => next()}>Devam et</button></div></div>
       </>}
 
