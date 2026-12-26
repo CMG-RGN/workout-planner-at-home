@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Figure, sceneFor, sceneForTimed } from '../figure/Figure'
-import { COOLDOWN, DAY_NAMES, WARMUP } from '../plan/exercises'
-import type { Day } from '../plan/exercises'
-import { estimateMinutes, exercise } from '../plan/generator'
+import { COOLDOWN, EXERCISES, WARMUP } from '../plan/exercises'
+import { exercise } from '../plan/generator'
 import type { PlanItem } from '../plan/generator'
-import type { PlanRow } from '../plan/week'
+import { minutes } from '../plan/week'
+import type { Entry, PlanRow } from '../plan/week'
 import { local, today } from '../store'
-import { amountText, go } from '../ui'
+import { amountText, classOf, go, titleOf } from '../ui'
 
-export interface Progress { planId: string; day: Day; date: string; step: number; /** Finished sets per item. */ done: number[] }
-export const readProgress = (planId: string, day: Day): Progress | null => {
+export interface Progress { planId: string; /** Which exercises this belongs to. */ keys: string; date: string; step: number; /** Finished sets per item. */ done: number[] }
+const keysOf = (list: Entry[]) => list.map((e) => `${e.key}/${e.item.level}/${e.item.sets}`).join()
+export const readProgress = (planId: string, list: Entry[]): Progress | null => {
   const p = local.get<Progress>('ilerleme')
-  return p && p.planId === planId && p.day === day && p.date === today() ? p : null
+  return p && p.planId === planId && p.keys === keysOf(list) && p.date === today() ? p : null
 }
+
+const STANDING = new Set(EXERCISES.flatMap((e) => e.levels).filter((l) => /^Ayakta|Durma$|^Kalk Otur/.test(l.name)).map((l) => l.name))
 
 type Step =
   | { kind: 'timed'; title: string; name: string; sec: number }
@@ -83,29 +86,30 @@ function Timer({ sec, auto, onStart }: { sec: number; auto: boolean; onStart?: (
   )
 }
 
-export function Workout({ plan, day, items, preview }: { plan: PlanRow; day: Day; items: PlanItem[]; preview: boolean }) {
+export function Workout({ plan, offset, list, preview }: { plan: PlanRow; offset: number; list: Entry[]; preview: boolean }) {
+  const items = useMemo(() => list.map((e) => e.item), [list])
+  const cls = classOf(list)
   const steps = useMemo(() => stepsOf(items), [items])
   const [p, setP] = useState<Progress>(() => {
-    const old = preview ? null : readProgress(plan.id, day)
-    // A changed list (for example new pain) makes old positions meaningless.
-    return old && old.done.length === items.length && old.step < steps.length ? old
-      : { planId: plan.id, day, date: today(), step: -1, done: items.map(() => 0) }
+    const old = preview ? null : readProgress(plan.id, list)
+    return old && old.step < steps.length ? old
+      : { planId: plan.id, keys: keysOf(list), date: today(), step: -1, done: items.map(() => 0) }
   })
   useWakeLock()
   const save = (n: Progress) => { setP(n); if (!preview) local.set('ilerleme', n) }
-  const finish = () => go(preview ? '/takvim' : `/anket/${day}`)
+  const finish = () => go(preview ? '/takvim' : `/anket/${offset}`)
   const next = (from = p) => { if (from.step + 1 >= steps.length) { save({ ...from, step: from.step }); finish() } else { save({ ...from, step: from.step + 1 }); scrollTo(0, 0) } }
 
   if (p.step < 0) {
     const gear = [...new Set(items.flatMap((i) => exercise(i.exerciseId).levels[i.level].equipment))]
     return (
-      <div className={`intro d-${day}`}>
+      <div className={`intro ${cls}`}>
         {preview && <p className="note">Önizleme: hiçbir şey kaydedilmez.</p>}
-        <h1>{DAY_NAMES[day]}</h1>
-        <p>Yaklaşık {Math.round(estimateMinutes(items))} dakika. Acele etme, istediğin zaman dur.</p>
+        <h1>{titleOf(list)}</h1>
+        <p>Yaklaşık {minutes(list)} dakika. Acele etme, istediğin zaman dur.</p>
         <h2>Yanına al</h2>
         <p>{gear.join(', ')}, su</p>
-        {(day === 'merkez' || items.some((i) => i.exerciseId === 'kalk-otur')) &&
+        {items.some((i) => STANDING.has(exercise(i.exerciseId).levels[i.level].name)) &&
           <p className="note">Ayakta yaptığın hareketlerde yanında biri olsun. Sandalye duvara dayalı dursun.</p>}
         <h2>Hareketler</h2>
         <ol className="moves">
@@ -122,7 +126,7 @@ export function Workout({ plan, day, items, preview }: { plan: PlanRow; day: Day
     : `${exercise(upcoming.item.exerciseId).levels[upcoming.item.level].name}, set ${upcoming.set}`
 
   return (
-    <div className={`workout d-${day} ${s.kind === 'timed' || (s.kind === 'set' && exercise(s.item.exerciseId).unit === 'saniye') ? 'timed' : ''}`} key={p.step}>
+    <div className={`workout ${cls} ${s.kind === 'timed' || (s.kind === 'set' && exercise(s.item.exerciseId).unit === 'saniye') ? 'timed' : ''}`} key={p.step}>
       <div className="bar">
         <progress max={steps.length} value={p.step} aria-label="Antrenmanın ne kadarı bitti" />
         <button className="btn quiet" onClick={() => finish()}>Bitir</button>

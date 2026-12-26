@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { DAY_NAMES } from './plan/exercises'
 import type { Day, Joint } from './plan/exercises'
 import { exercise } from './plan/generator'
 import type { PlanItem } from './plan/generator'
-import { addDays, parse } from './plan/week'
+import { addDays, groupsOf, parse } from './plan/week'
+import type { Entry } from './plan/week'
 
 export const go = (path: string) => { location.hash = path }
 
@@ -41,9 +43,13 @@ export const Check = () => (
   <svg className="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="var(--c)" /><path d="M12 21 l6 6 l11 -13" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
 )
 
-/** Small drawing that marks each workout type. */
-export function DayMark({ day }: { day: Day }) {
-  const on = (d: Day) => (d === day ? 'var(--c)' : 'var(--faint)')
+/** A day can hold exercises from more than one group once they have been moved. */
+export const titleOf = (list: Entry[]) => { const g = groupsOf(list); return g.length === 1 ? DAY_NAMES[g[0]] : 'Karışık' }
+export const classOf = (list: Entry[]) => { const g = groupsOf(list); return g.length === 1 ? `d-${g[0]}` : 'd-mix' }
+
+/** Small drawing that marks the body parts a day works on. */
+export function DayMark({ groups }: { groups: Day[] }) {
+  const on = (d: Day) => (groups.includes(d) ? `var(--${d})` : 'var(--faint)')
   return (
     <svg className="mark" viewBox="0 0 40 60" aria-hidden="true">
       <circle cx="20" cy="8" r="6.5" fill={on('ust')} />

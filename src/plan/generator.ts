@@ -2,17 +2,18 @@ import { COOLDOWN, EXERCISES, WARMUP, exerciseById } from './exercises'
 import type { Day, Joint } from './exercises'
 
 export const RULES = {
-  startSets: 2,
-  maxSets: 3,
+  startSets: 3,
+  extraSets: 2,
+  maxSets: 4,
   maxRestSec: 180,
-  maxMinutes: 40,
+  maxMinutes: 45,
   /** No load increase until this many active weeks are finished. */
-  lockedWeeks: 4,
+  lockedWeeks: 2,
   /** After this many active weeks, suggest (never apply) the 4-day split. */
   fourDayWeeks: 8,
-  /** A week is active if at least this many sessions were done. */
-  activeWeekSessions: 2,
-  maxIncreasesPerDay: 2,
+  /** A week is active if at least this share of its exercises was done. */
+  activeShare: 0.6,
+  maxIncreasesPerDay: 3,
   easyStreakNeeded: 2,
 } as const
 
@@ -43,14 +44,16 @@ export interface Plan {
 
 export interface Pain { joint: Joint; level: number; sharp: boolean }
 
+/** Stable name of an item. Its group never changes, whichever weekday it is done on. */
+export const keyOf = (group: Day, i: PlanItem) => `${group}:${i.exerciseId}`
+
 export interface SessionLog {
-  day: Day
   done: boolean
   effort: number // 1-10
   pains: Pain[]
   /** Breaks felt too short. */
   needsLongerRest: boolean
-  exercises: { exerciseId: string; setsDone: number; amountDone: number }[]
+  exercises: { key: string; exerciseId: string; setsDone: number; amountDone: number }[]
 }
 
 /** Any shoulder pain counts as a stop: that joint gets the strictest rule. */
@@ -59,13 +62,13 @@ export const isStopPain = (p: Pain) => p.sharp || p.level >= 4 || (p.joint === '
 export function firstPlan(): Plan {
   const make = (day: Day): PlanItem[] =>
     EXERCISES.filter((e) => e.day === day).map((e) => ({
-      exerciseId: e.id, level: 0, sets: RULES.startSets, amount: e.start,
+      exerciseId: e.id, level: e.startLevel, sets: RULES.startSets, amount: e.start,
       restSec: e.restSec, easyStreak: 0, paused: false,
     }))
   const days = { ust: make('ust'), alt: make('alt'), merkez: make('merkez') }
   const main = days[EXTRA.from].find((i) => i.exerciseId === EXTRA.exerciseId)!
   // First in the session, while she is still fresh.
-  days[EXTRA.to].unshift({ ...main, sets: 1, extra: true })
+  days[EXTRA.to].unshift({ ...main, sets: RULES.extraSets, extra: true })
   return { week: 1, activeWeeks: 0, notes: [], days }
 }
 
@@ -75,16 +78,17 @@ export const exercise = (id: string) => {
   return e
 }
 
-/** Whole session: warm-up, sets, a rest after every set, 30 s setup each, cool-down. */
+/** Whole session: warm-up, sets, a rest after every set but the last, 20 s setup each, cool-down. */
 export function estimateMinutes(items: PlanItem[]): number {
   let sec = [...WARMUP, ...COOLDOWN].reduce((s, x) => s + x.sec, 0)
   for (const it of items) {
     if (it.paused) continue
     const e = exercise(it.exerciseId)
     const perSet = it.amount * (e.unit === 'saniye' ? 1 : e.secPerRep) * (e.perSide ? 2 : 1)
-    sec += it.sets * (perSet + it.restSec) + 30
+    sec += it.sets * (perSet + it.restSec) + 20
   }
-  return sec / 60
+  const last = items.findLast((i) => !i.paused)
+  return (sec - (last?.restSec ?? 0)) / 60
 }
 
 function reduceVolume(it: PlanItem): PlanItem {
@@ -100,9 +104,11 @@ function makeEasier(it: PlanItem): PlanItem {
   return { ...it, level, sets: Math.max(1, it.sets - 1) }
 }
 
-/** One step only: more reps, else the next level (reset to start volume), else one more set. */
+/** One step only: back to full sets, then more reps, then the next level (with fewer reps), then one more set. */
 function increase(it: PlanItem): PlanItem | null {
   const e = exercise(it.exerciseId)
+  const full = it.extra ? RULES.extraSets : RULES.startSets
+  if (it.sets < full) return { ...it, sets: it.sets + 1 }
   if (it.extra) {
     // Only regains reps lost to an earlier reduction.
     return it.amount < e.start ? { ...it, amount: Math.min(e.start, it.amount + 2) } : null
@@ -112,28 +118,29 @@ function increase(it: PlanItem): PlanItem | null {
   }
   const next = e.levels[it.level + 1]
   if (next) {
-    return { ...it, level: it.level + 1, sets: Math.min(it.sets, RULES.startSets), amount: e.start }
+    return { ...it, level: it.level + 1, sets: Math.min(it.sets, RULES.startSets), amount: Math.ceil(e.start * 0.75) }
   }
   return it.sets < RULES.maxSets ? { ...it, sets: it.sets + 1 } : null
 }
 
 export function nextPlan(prev: Plan, logs: SessionLog[]): Plan {
   const notes = new Set<string>()
-  const doneCount = DAYS.filter((d) => logs.some((l) => l.day === d && l.done)).length
-  const activeWeeks = prev.activeWeeks + (doneCount >= RULES.activeWeekSessions ? 1 : 0)
+  const doneKeys = new Set(logs.flatMap((l) => l.exercises).filter((x) => x.setsDone > 0).map((x) => x.key))
+  const planned = DAYS.flatMap((d) => prev.days[d].filter((i) => !i.paused))
+  const activeWeeks = prev.activeWeeks + (doneKeys.size >= planned.length * RULES.activeShare ? 1 : 0)
   const mayIncrease = activeWeeks >= RULES.lockedWeeks
 
   // Pain counts for the whole week: it affects every exercise loading that joint.
   const pains = logs.flatMap((l) => l.pains).filter((p) => p.level > 0 || p.sharp)
 
   const buildDay = (day: Day): PlanItem[] => {
-    const log = logs.find((l) => l.day === day && l.done)
-
     const items = prev.days[day].map((it): PlanItem => {
+      const key = keyOf(day, it)
+      const log = logs.find((l) => l.done && l.exercises.some((x) => x.key === key))
       if (it.paused) {
         const e = exercise(it.exerciseId)
         const stillHurts = pains.some((p) => e.levels[0].joints.includes(p.joint))
-        if (stillHurts || doneCount === 0) return it
+        if (stillHurts || doneKeys.size === 0) return it
         notes.add('Ara verilen hareketler en kolay haliyle geri geldi.')
         return { ...it, paused: false, level: 0, sets: 1, amount: e.start, easyStreak: 0 }
       }
@@ -155,7 +162,7 @@ export function nextPlan(prev: Plan, logs: SessionLog[]): Plan {
         : it
       if (log.needsLongerRest) notes.add('Molalar uzatıldı.')
 
-      const ex = log.exercises.find((x) => x.exerciseId === it.exerciseId)
+      const ex = log.exercises.find((x) => x.key === key)
       const completion = ex ? (ex.setsDone * ex.amountDone) / (it.sets * it.amount) : 0
       if (completion < 0.7 || log.effort >= 8) {
         notes.add('Zorlandığın hareketler azaltıldı.')
@@ -192,7 +199,7 @@ export function nextPlan(prev: Plan, logs: SessionLog[]): Plan {
   const days = { ust: buildDay('ust'), alt: buildDay('alt'), merkez: buildDay('merkez') }
   const main = days[EXTRA.from].find((i) => i.exerciseId === EXTRA.exerciseId)!
   days[EXTRA.to] = days[EXTRA.to].map((i) =>
-    i.extra ? { ...i, level: main.level, paused: i.paused || main.paused } : i)
+    i.extra ? { ...i, level: main.level, amount: Math.min(i.amount, main.amount), paused: i.paused || main.paused } : i)
   if (activeWeeks >= RULES.fourDayWeeks) notes.add('4 günlük programa geçiş değerlendirilebilir.')
   return { week: prev.week + 1, activeWeeks, days, notes: [...notes] }
 }

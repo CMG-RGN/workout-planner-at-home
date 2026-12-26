@@ -16,6 +16,8 @@ export interface Exercise {
   unit: 'tekrar' | 'saniye'
   start: number
   max: number
+  /** Index into levels for a new plan. */
+  startLevel: number
   /** Seconds per rep, including any hold. Ignored when unit is 'saniye'. */
   secPerRep: number
   perSide: boolean
@@ -32,20 +34,20 @@ export const DAY_NAMES: Record<Day, string> = {
 }
 
 export const WARMUP = [
-  { name: 'Oturarak yavaş yürüyüş', sec: 120 },
-  { name: 'Ayak bileklerini çevirme', sec: 90 },
-  { name: 'Elleri açıp kapama', sec: 90 },
+  { name: 'Oturarak yavaş yürüyüş', sec: 90 },
+  { name: 'Ayak bileklerini çevirme', sec: 60 },
+  { name: 'Elleri açıp kapama', sec: 60 },
 ]
 
 export const COOLDOWN = [
-  { name: 'Oturarak rahat nefes alıp verme', sec: 120 },
-  { name: 'Oturarak bacak arkasını hafifçe esnetme', sec: 120 },
+  { name: 'Oturarak rahat nefes alıp verme', sec: 90 },
+  { name: 'Oturarak bacak arkasını hafifçe esnetme', sec: 90 },
 ]
 
 export const EXERCISES: Exercise[] = [
   // ---------- UPPER: elbows stay by the sides, nothing overhead ----------
   {
-    id: 'kol-bukme', day: 'ust', unit: 'tekrar', start: 8, max: 12, secPerRep: 5, perSide: false, restSec: 90,
+    id: 'kol-bukme', day: 'ust', unit: 'tekrar', start: 10, max: 15, startLevel: 1, secPerRep: 5, perSide: false, restSec: 60,
     caution: 'Dirseklerini gövdenin yanında tut. Omzunu yukarı kaldırma.',
     levels: [
       { name: 'Kol Bükme (ağırlıksız)', equipment: ['sandalye'], joints: ['dirsek'],
@@ -55,7 +57,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'kurek-sikma', day: 'ust', unit: 'tekrar', start: 8, max: 12, secPerRep: 5, perSide: false, restSec: 90,
+    id: 'kurek-sikma', day: 'ust', unit: 'tekrar', start: 12, max: 15, startLevel: 0, secPerRep: 5, perSide: false, restSec: 60,
     caution: 'Omuzlarını kulaklarına doğru kaldırma. Hareket küçük olsun.',
     levels: [
       { name: 'Kürek Kemiklerini Sıkma', equipment: ['sandalye'], joints: ['omuz'],
@@ -65,7 +67,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'bastirma', day: 'ust', unit: 'tekrar', start: 6, max: 10, secPerRep: 6, perSide: false, restSec: 90,
+    id: 'bastirma', day: 'ust', unit: 'tekrar', start: 10, max: 12, startLevel: 0, secPerRep: 6, perSide: false, restSec: 60,
     caution: 'Nefesini tutma. Gücünün yarısından azını kullan.',
     levels: [
       { name: 'Ellerle Uyluğa Bastırma', equipment: ['sandalye'], joints: ['dirsek', 'bilek', 'omuz'],
@@ -75,7 +77,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'havlu-sikma', day: 'ust', unit: 'tekrar', start: 8, max: 12, secPerRep: 5, perSide: false, restSec: 90,
+    id: 'havlu-sikma', day: 'ust', unit: 'tekrar', start: 12, max: 15, startLevel: 0, secPerRep: 5, perSide: false, restSec: 60,
     caution: 'Nefesini tutma. Omuzların gevşek kalsın.',
     levels: [
       { name: 'Havlu Sıkma', equipment: ['sandalye', 'havlu'], joints: ['bilek'],
@@ -83,7 +85,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'bilek-bukme', day: 'ust', unit: 'tekrar', start: 8, max: 12, secPerRep: 4, perSide: false, restSec: 90,
+    id: 'bilek-bukme', day: 'ust', unit: 'tekrar', start: 10, max: 15, startLevel: 1, secPerRep: 4, perSide: false, restSec: 60,
     caution: 'Kolların uyluklarından ayrılmasın.',
     levels: [
       { name: 'Bilek Bükme (ağırlıksız)', equipment: ['sandalye'], joints: ['bilek'],
@@ -95,7 +97,7 @@ export const EXERCISES: Exercise[] = [
 
   // ---------- LOWER ----------
   {
-    id: 'kalk-otur', day: 'alt', unit: 'tekrar', start: 5, max: 10, secPerRep: 7, perSide: false, restSec: 120,
+    id: 'kalk-otur', day: 'alt', unit: 'tekrar', start: 8, max: 12, startLevel: 1, secPerRep: 7, perSide: false, restSec: 90,
     caution: 'Sandalye duvara dayalı olsun. Başın dönerse hemen otur.',
     levels: [
       { name: 'Kalk Otur (minderli, el destekli)', equipment: ['sandalye', 'sert minder'], joints: ['diz', 'kalca', 'omuz'],
@@ -109,7 +111,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'diz-acma', day: 'alt', unit: 'tekrar', start: 6, max: 10, secPerRep: 5, perSide: true, restSec: 90,
+    id: 'diz-acma', day: 'alt', unit: 'tekrar', start: 10, max: 15, startLevel: 1, secPerRep: 5, perSide: true, restSec: 60,
     caution: 'Dizini sonuna kadar kilitleme.',
     levels: [
       { name: 'Oturarak Diz Açma', equipment: ['sandalye'], joints: ['diz'],
@@ -119,7 +121,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'topuk-kaldirma', day: 'alt', unit: 'tekrar', start: 8, max: 12, secPerRep: 4, perSide: false, restSec: 90,
+    id: 'topuk-kaldirma', day: 'alt', unit: 'tekrar', start: 10, max: 15, startLevel: 1, secPerRep: 4, perSide: false, restSec: 60,
     caution: 'Yavaş in, topuklarını yere bırakma.',
     levels: [
       { name: 'Oturarak Topuk Kaldırma', equipment: ['sandalye'], joints: ['ayak_bilegi'],
@@ -129,7 +131,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'ayak-ucu', day: 'alt', unit: 'tekrar', start: 8, max: 12, secPerRep: 4, perSide: false, restSec: 90,
+    id: 'ayak-ucu', day: 'alt', unit: 'tekrar', start: 12, max: 15, startLevel: 0, secPerRep: 4, perSide: false, restSec: 60,
     caution: 'Topukların yerden kalkmasın.',
     levels: [
       { name: 'Oturarak Ayak Ucu Kaldırma', equipment: ['sandalye'], joints: ['ayak_bilegi'],
@@ -137,7 +139,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'yana-acma', day: 'alt', unit: 'tekrar', start: 6, max: 10, secPerRep: 4, perSide: true, restSec: 90,
+    id: 'yana-acma', day: 'alt', unit: 'tekrar', start: 8, max: 12, startLevel: 1, secPerRep: 4, perSide: true, restSec: 60,
     caution: 'Gövdeni yana yatırma. Hareket küçük olsun.',
     levels: [
       { name: 'Oturarak Yana Adım', equipment: ['sandalye'], joints: ['kalca'],
@@ -149,7 +151,7 @@ export const EXERCISES: Exercise[] = [
 
   // ---------- CORE: no floor work, no twisting, no sit-ups ----------
   {
-    id: 'karin-sikma', day: 'merkez', unit: 'tekrar', start: 6, max: 10, secPerRep: 7, perSide: false, restSec: 90,
+    id: 'karin-sikma', day: 'merkez', unit: 'tekrar', start: 8, max: 12, startLevel: 0, secPerRep: 7, perSide: false, restSec: 60,
     caution: 'Nefesini tutma, normal nefes almaya devam et.',
     levels: [
       { name: 'Oturarak Karın Sıkma', equipment: ['sandalye'], joints: ['bel'],
@@ -157,7 +159,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'oturarak-yuruyus', day: 'merkez', unit: 'tekrar', start: 6, max: 10, secPerRep: 4, perSide: true, restSec: 90,
+    id: 'oturarak-yuruyus', day: 'merkez', unit: 'tekrar', start: 8, max: 12, startLevel: 0, secPerRep: 4, perSide: true, restSec: 60,
     caution: 'Geriye yaslanma. Dizini rahat ettiğin kadar kaldır.',
     levels: [
       { name: 'Oturarak Diz Kaldırma', equipment: ['sandalye'], joints: ['kalca', 'bel'],
@@ -165,7 +167,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'yaslanma', day: 'merkez', unit: 'tekrar', start: 6, max: 10, secPerRep: 5, perSide: false, restSec: 90,
+    id: 'yaslanma', day: 'merkez', unit: 'tekrar', start: 8, max: 12, startLevel: 0, secPerRep: 5, perSide: false, restSec: 60,
     caution: 'Sırtını yuvarlama. Belin ağrırsa dur.',
     levels: [
       { name: 'Hafif Geriye Yaslanma', equipment: ['sandalye'], joints: ['bel'],
@@ -173,7 +175,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'agirlik-aktarma', day: 'merkez', unit: 'tekrar', start: 6, max: 10, secPerRep: 4, perSide: true, restSec: 90,
+    id: 'agirlik-aktarma', day: 'merkez', unit: 'tekrar', start: 8, max: 12, startLevel: 0, secPerRep: 4, perSide: true, restSec: 60,
     caution: 'Sandalyeyi bırakma.',
     levels: [
       { name: 'Ayakta Ağırlık Aktarma', equipment: ['sandalye', 'duvar'], joints: ['kalca', 'ayak_bilegi'],
@@ -181,7 +183,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'denge', day: 'merkez', unit: 'saniye', start: 15, max: 30, secPerRep: 1, perSide: false, restSec: 90,
+    id: 'denge', day: 'merkez', unit: 'saniye', start: 20, max: 45, startLevel: 1, secPerRep: 1, perSide: false, restSec: 60,
     caution: 'Sandalyeyi bırakma. Yanında biri olsun.',
     levels: [
       { name: 'Ayaklar Bitişik Durma', equipment: ['sandalye', 'duvar'], joints: ['ayak_bilegi'],

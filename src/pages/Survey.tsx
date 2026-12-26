@@ -1,22 +1,20 @@
 import { useState } from 'react'
-import { DAY_NAMES } from '../plan/exercises'
-import type { Day, Joint } from '../plan/exercises'
-import { DAYS } from '../plan/generator'
-import type { Pain, PlanItem } from '../plan/generator'
-import type { LogDoc, PlanRow } from '../plan/week'
+import type { Joint } from '../plan/exercises'
+import type { Pain } from '../plan/generator'
+import type { Entry, LogDoc, PlanRow } from '../plan/week'
 import { local, today } from '../store'
 import type { Store } from '../store'
-import { EFFORTS, JOINTS, go } from '../ui'
+import { EFFORTS, JOINTS, classOf, go, titleOf } from '../ui'
 import { readProgress } from './Workout'
 
 const LEVELS: [number, string][] = [[2, 'Hafif'], [5, 'Orta'], [8, 'Şiddetli']]
 const REASONS = ['Yoruldum', 'Ağrım oldu', 'Hareketi anlamadım', 'Vaktim olmadı', 'Başka bir şey']
 
-export function Survey({ store, plan, day, items }: { store: Store; plan: PlanRow; day: Day; items: PlanItem[] }) {
+export function Survey({ store, plan, offset, list }: { store: Store; plan: PlanRow; offset: number; list: Entry[] }) {
   // Read once: saving clears it.
-  const [progress] = useState(() => readProgress(plan.id, day))
-  const sets = items.map((i, k) => ({ exerciseId: i.exerciseId, setsDone: progress?.done[k] ?? 0, amountDone: i.amount }))
-  const complete = items.every((i, k) => sets[k].setsDone >= i.sets)
+  const [progress] = useState(() => readProgress(plan.id, list))
+  const sets = list.map((e, k) => ({ key: e.key, exerciseId: e.item.exerciseId, setsDone: progress?.done[k] ?? 0, amountDone: e.item.amount }))
+  const complete = list.every((e, k) => sets[k].setsDone >= e.item.sets)
   const [step, setStep] = useState(0)
   const [effort, setEffort] = useState(0)
   const [longer, setLonger] = useState<boolean | null>(null)
@@ -27,13 +25,13 @@ export function Survey({ store, plan, day, items }: { store: Store; plan: PlanRo
 
   const send = async () => {
     const log: LogDoc = {
-      day, date: today(), done: sets.some((s) => s.setsDone > 0), effort, pains,
+      offset, date: today(), done: sets.some((s) => s.setsDone > 0), effort, pains,
       needsLongerRest: longer === true, exercises: sets,
       ...(problem && { problem }), ...(note.trim() && { note: note.trim() }),
     }
     setEnd(true)
     local.del('ilerleme')
-    await store.saveLog(plan, day, log)
+    await store.saveLog(plan, log)
   }
 
   if (end) {
@@ -54,8 +52,8 @@ export function Survey({ store, plan, day, items }: { store: Store; plan: PlanRo
   const total = 3
 
   return (
-    <div className={`survey d-${day}`}>
-      <p className="kicker">{DAY_NAMES[day]}, soru {step + 1} / {total}</p>
+    <div className={`survey ${classOf(list)}`}>
+      <p className="kicker">{titleOf(list)}, soru {step + 1} / {total}</p>
 
       {step === 0 && <>
         <h1>Antrenman nasıldı?</h1>
@@ -106,5 +104,3 @@ const Nav = ({ back, next, ready, label = 'Devam et' }: { back?: () => void; nex
     {back && <button className="btn quiet" onClick={back}>Geri</button>}
   </div>
 )
-
-export const isDay = (s?: string): s is Day => DAYS.includes(s as Day)

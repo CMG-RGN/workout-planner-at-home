@@ -1,23 +1,20 @@
 import { useState } from 'react'
-import { DAY_NAMES } from '../plan/exercises'
-import type { Day } from '../plan/exercises'
 import { DAYS, exercise } from '../plan/generator'
 import type { PlanItem } from '../plan/generator'
-import { logsOf, mondayOf } from '../plan/week'
+import { doneLog, entries, entriesOn, groupsOf, logsOf, mondayOf } from '../plan/week'
+import type { Entry } from '../plan/week'
 import { today } from '../store'
 import type { Store } from '../store'
-import { DayMark, EFFORTS, JOINTS, amountText, effortName, range, weekday } from '../ui'
-
-const COLOR: Record<Day, string> = { ust: 'var(--ust)', alt: 'var(--alt)', merkez: 'var(--merkez)' }
+import { DayMark, EFFORTS, JOINTS, amountText, classOf, effortName, range, titleOf, weekday } from '../ui'
 
 /** One arc per workout, filled when it was done. */
-function Ring({ done }: { done: Day[] }) {
-  const r = 52, len = 2 * Math.PI * r, part = len / 3, gap = 18
+function Ring({ days }: { days: { offset: number; list: Entry[]; done: boolean }[] }) {
+  const n = days.length, r = 52, len = 2 * Math.PI * r, part = len / n, gap = n > 1 ? 18 : 0, done = days.filter((d) => d.done).length
   return (
-    <svg className="ring" viewBox="0 0 128 128" role="img" aria-label={`3 antrenmandan ${done.length} tanesi yapıldı`}>
-      {DAYS.map((d, i) => <circle key={d} cx="64" cy="64" r={r} fill="none" strokeWidth="13" strokeLinecap="round"
-        stroke={done.includes(d) ? COLOR[d] : 'var(--line)'} strokeDasharray={`${part - gap} ${len}`} transform={`rotate(${-90 + i * 120 + 10} 64 64)`} />)}
-      <text x="64" y="76" textAnchor="middle">{done.length}/3</text>
+    <svg className="ring" viewBox="0 0 128 128" role="img" aria-label={`${n} antrenmandan ${done} tanesi yapıldı`}>
+      {days.map((d, i) => <circle key={d.offset} className={classOf(d.list)} cx="64" cy="64" r={r} fill="none" strokeWidth="13" strokeLinecap="round"
+        stroke={d.done ? 'var(--c)' : 'var(--line)'} strokeDasharray={`${part - gap} ${len}`} transform={`rotate(${-90 + i * (360 / n) + 10} 64 64)`} />)}
+      <text x="64" y="76" textAnchor="middle">{done}/{n}</text>
     </svg>
   )
 }
@@ -35,7 +32,13 @@ export function Summary({ store }: { store: Store }) {
   if (!p) return <section className="panel"><h1>Henüz özet yok</h1><p>İlk antrenmandan sonra haftanın özeti burada görünecek.</p></section>
 
   const own = logsOf(p, logs)
-  const done = DAYS.filter((d) => own.some((l) => l.day === d && l.done))
+  // A finished day shows what was done; an open one shows what was planned.
+  const days = [0, 1, 2, 3, 4, 5, 6].map((offset) => {
+    const log = own.find((l) => l.offset === offset)
+    const list = log ? entries(p.plan).filter((e) => log.exercises.some((x) => x.key === e.key)) : entriesOn(p.plan, offset, own)
+    return { offset, log, list, done: !!doneLog(own, offset) }
+  }).filter((d) => d.list.length)
+  const done = days.filter((d) => d.done)
   const pains = own.flatMap((l) => l.pains)
   const after = plans.find((x) => x.week === p.week + 1)
   const changes = after ? DAYS.flatMap((d) => after.plan.days[d].flatMap((n) => {
@@ -48,7 +51,7 @@ export function Summary({ store }: { store: Store }) {
       : o.restSec !== n.restSec ? `Yeni mola: ${n.restSec} saniye. Önceki: ${o.restSec}.` : ''
     return what ? [{ d, name: name(n), what }] : []
   })) : []
-  const line = own.length === 0 ? 'Bu hafta kayıt yok.' : done.length === 3 ? 'Üç antrenmanı da yaptın, eline sağlık.' : `${done.length} antrenman yaptın, eline sağlık.`
+  const line = own.length === 0 ? 'Bu hafta kayıt yok.' : done.length === days.length ? 'Bütün antrenmanları yaptın, eline sağlık.' : `${done.length} antrenman yaptın, eline sağlık.`
 
   return (
     <>
@@ -61,17 +64,16 @@ export function Summary({ store }: { store: Store }) {
       </header>
 
       <div className="sum">
-        <section className="panel score"><Ring done={done} /><p>{line}</p></section>
+        <section className="panel score"><Ring days={days} /><p>{line}</p></section>
 
         <section className="panel days">
-          {DAYS.map((d) => {
-            const l = own.find((x) => x.day === d)
-            const planned = l?.exercises.reduce((s, x) => s + (p.plan.days[d].find((k) => k.exerciseId === x.exerciseId)?.sets ?? 0), 0) ?? 0
+          {days.map(({ offset, log: l, list }) => {
+            const planned = list.reduce((s, e) => s + e.item.sets, 0)
             const did = l?.exercises.reduce((s, x) => s + x.setsDone, 0) ?? 0
             return (
-              <article key={d} className={`d-${d}`}>
-                <DayMark day={d} />
-                <div className="who"><h2>{DAY_NAMES[d]}</h2><p>{l ? weekday(l.date) : 'Yapılmadı'}</p></div>
+              <article key={offset} className={classOf(list)}>
+                <DayMark groups={groupsOf(list)} />
+                <div className="who"><h2>{titleOf(list)}</h2><p>{l ? weekday(l.date) : 'Yapılmadı'}</p></div>
                 {l && <>
                   <div className="meter"><span>{did} / {planned} set</span><progress max={planned || 1} value={did} /></div>
                   <div className="meter"><span>{effortName(l.effort)}</span><span className="dots" aria-hidden="true">{EFFORTS.map(([n]) => <i key={n} className={n <= l.effort ? 'on' : ''} />)}</span></div>

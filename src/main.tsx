@@ -3,10 +3,9 @@ import { useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Calendar } from './pages/Calendar'
 import { Summary } from './pages/Summary'
-import { Survey, isDay } from './pages/Survey'
+import { Survey } from './pages/Survey'
 import { Workout } from './pages/Workout'
-import type { Day } from './plan/exercises'
-import { itemsFor, logsOf, view } from './plan/week'
+import { activePlan, doneLog, entriesOn, logsOf } from './plan/week'
 import type { PlanRow } from './plan/week'
 import { today, useStore } from './store'
 import type { Store } from './store'
@@ -37,13 +36,13 @@ function Login({ store }: { store: Store }) {
 }
 
 /** Freezes the exercise list while the workout or survey is open, so saving can't reshuffle it. */
-function Session({ store, plan, day, survey }: { store: Store; plan: PlanRow; day: Day; survey: boolean }) {
+function Session({ store, plan, offset, survey }: { store: Store; plan: PlanRow; offset: number; survey: boolean }) {
   const preview = store.data!.role === 'admin'
-  const [items] = useState(() => itemsFor(plan.plan, day, logsOf(plan, store.data!.logs)))
+  const [list] = useState(() => entriesOn(plan.plan, offset, logsOf(plan, store.data!.logs)))
   const [fixed] = useState(plan)
   return survey
-    ? <Survey store={store} plan={fixed} day={day} items={items} />
-    : <Workout plan={fixed} day={day} items={items} preview={preview} />
+    ? <Survey store={store} plan={fixed} offset={offset} list={list} />
+    : <Workout plan={fixed} offset={offset} list={list} preview={preview} />
 }
 
 const Home = () => <section className="panel"><div><h1>Bu antrenman şu an açık değil</h1><button className="btn" onClick={() => go('/takvim')}>Takvime dön</button></div></section>
@@ -51,37 +50,37 @@ const Home = () => <section className="panel"><div><h1>Bu antrenman şu an açı
 function App() {
   const store = useStore()
   const [page, arg] = useRoute()
-  const v = useMemo(() => (store.data ? view(store.data.plans, today()) : null), [store.data])
-  const inSession = (page === 'antrenman' || page === 'anket') && isDay(arg)
+  const active = useMemo(() => (store.data ? activePlan(store.data.plans, today()) : undefined), [store.data])
+  const inSession = (page === 'antrenman' || page === 'anket') && /^[0-6]$/.test(arg ?? '')
+  const offset = Number(arg)
   // Stays set while a session is open, even if saving changes what is allowed next.
-  const [held, setHeld] = useState<{ plan: PlanRow; day: Day } | null>(null)
+  const [held, setHeld] = useState<{ plan: PlanRow; offset: number } | null>(null)
 
   if (store.status === 'loading') return <main><p className="muted center">Yükleniyor</p></main>
   if (store.status === 'signedOut') return <main><Login store={store} /></main>
-  if (store.status === 'failed' || !store.data || !v) return (
+  if (store.status === 'failed' || !store.data) return (
     <main><section className="panel"><div><h1>Bağlanılamadı</h1><p>İnternetini kontrol edip tekrar dene.</p><p className="muted">{store.message}</p>
       <button className="btn big" onClick={() => void store.refresh()}>Tekrar dene</button>
       <button className="btn quiet" onClick={() => void store.signOut()}>Çıkış yap</button></div></section></main>)
 
   const admin = store.data.role === 'admin'
   if (!inSession && held) setHeld(null)
-  if (inSession && held?.day !== arg) {
-    const plan = v.active ?? (admin ? v.upcoming : undefined)
-    const logs = logsOf(v.active, store.data.logs)
-    const allowed = plan && (admin || !logs.some((l) => (l.day === arg && l.done) || l.date === today()))
-    if (allowed) setHeld({ plan, day: arg })
+  if (inSession && held?.offset !== offset) {
+    const plan = active, logs = logsOf(active, store.data.logs)
+    const allowed = plan && entriesOn(plan.plan, offset, logs).length > 0 && (admin || (!doneLog(logs, offset) && !logs.some((l) => l.date === today())))
+    if (allowed) setHeld({ plan, offset })
   }
 
   let body
-  if (inSession) body = held && held.day === arg ? <Session key={page + arg} store={store} {...held} survey={page === 'anket'} /> : <Home />
+  if (inSession) body = held && held.offset === offset ? <Session key={page + arg} store={store} {...held} survey={page === 'anket'} /> : <Home />
   else if (page === 'ozet') body = <Summary store={store} />
-  else body = <Calendar store={store} v={v} />
+  else body = <Calendar store={store} plan={active} />
 
   const at = page === 'ozet' ? 'ozet' : 'takvim'
   const tab = (to: string, t: string) => <a href={`#/${to}`} aria-current={at === to ? 'page' : undefined}>{t}</a>
   return (
     <>
-      {store.offline && <p className="offline">İnternet yok. Kayıtların telefonda duruyor.</p>}
+      {store.offline && <p className="offline">{store.offline === 'net' ? 'İnternet yok. Kayıtların telefonda duruyor.' : 'Kayıtlar gönderilemedi, telefonda duruyor. Veritabanının güncellenmesi gerekiyor.'}</p>}
       {!inSession && <div className="appbar"><span className="brand"><Logo />Evde Antrenman Planı</span>
         <nav>{tab('takvim', 'Takvim')}{tab('ozet', 'Özet')}</nav></div>}
       <main className={inSession ? 'narrow' : ''}>{body}
