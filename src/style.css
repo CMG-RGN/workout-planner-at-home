@@ -96,6 +96,8 @@ progress::-webkit-progress-bar { background: var(--line) } progress::-webkit-pro
 .clock { font-size: clamp(3.5rem, 20vw, 5.5rem); line-height: 1.1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--c) }
 .timer .btn { margin-top: .875rem } .timer .muted { margin: .5rem 0 0; min-height: 1.5em }
 /* Warm-up steps also show an instruction, so the rest is tighter to keep the button on a small phone screen. */
+.opts.rate { grid-template-columns: 1fr 1fr; margin: .75rem 0 } .opts.rate .opt { min-height: 3.25rem } .opts.rate .opt:last-child { grid-column: 1 / -1 }
+.rating .clock { font-size: 3.25rem } .rating .timer { margin: 0 } .rating h2 { margin: .5rem 0 0 }
 @media (max-width: 59.99rem) {
   .guided .figure { margin: .25rem 0 .5rem } .workout.guided .figure svg { height: min(22vh, 20rem) }
   .guided .timer { margin: 0 0 .5rem } .guided .timer .btn { margin-top: .5rem } .guided .clock { font-size: 3.25rem }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { activePlan, canDrop, dueNext, entriesOn, firstDoc, mondayOf, move, openDays, readLog, readPlan, repaired } from './week'
+import type { Pain } from './generator'
 import type { LogDoc, LogRow, PlanDoc, PlanRow } from './week'
 
 const row = (plan: PlanDoc): PlanRow => ({ id: `p${plan.week}`, user_id: 'u', week: plan.week, plan })
@@ -73,4 +74,44 @@ it('shoulder pain drops shoulder work for the rest of the same week', () => {
   const sore = log(p, 0, { pains: [{ joint: 'omuz', level: 2, sharp: false }] }).log
   expect(entriesOn(p.plan, 2, [sore]).map((e) => e.key)).not.toContain('alt:kalk-otur')
   expect(entriesOn(p.plan, 2, []).map((e) => e.key)).toContain('alt:kalk-otur')
+})
+
+describe('raising a version 2 plan', () => {
+  const V2: Record<string, [number, number]> = {
+    'kol-bukme': [1, 10], 'kurek-sikma': [0, 12], bastirma: [0, 10], 'havlu-sikma': [0, 12], 'bilek-bukme': [1, 10],
+    'kalk-otur': [1, 8], 'diz-acma': [1, 10], 'topuk-kaldirma': [1, 10], 'ayak-ucu': [0, 12], 'yana-acma': [1, 8],
+    'karin-sikma': [0, 8], 'oturarak-yuruyus': [0, 8], yaslanma: [0, 8], 'agirlik-aktarma': [0, 8], denge: [1, 20],
+  }
+  const v2 = () => {
+    const r = row(firstDoc('2026-12-28'))
+    r.plan.v = 2
+    for (const g of ['ust', 'alt', 'merkez'] as const) for (const i of r.plan.days[g]) [i.level, i.amount] = V2[i.exerciseId]
+    return r
+  }
+  const after = (over: Partial<LogDoc>) => {
+    const r = v2()
+    return dueNext([r], [0, 2, 4].map((n) => log(r, n, over)), '2027-01-04')!
+  }
+  const find = (d: PlanDoc, id: string) => [...d.days.ust, ...d.days.alt, ...d.days.merkez].find((i) => i.exerciseId === id)!
+  const load = (d: PlanDoc) => Object.values(d.days).flat().map(({ level, sets, amount }) => [level, sets, amount])
+
+  it('gives the new load next week, also when she has not trained', () => {
+    const fresh = firstDoc('2027-01-04')
+    expect(after({ effort: 6 })).toMatchObject({ v: 3, weekStart: '2027-01-04' })
+    expect(load(after({ effort: 6 }))).toEqual(load(fresh))
+    expect(load(repaired([v2()], [], '2026-12-29')!.plan)).toEqual(load(fresh))
+  })
+  it('does not touch what was made easier or paused', () => {
+    const knee = (level: number): Partial<LogDoc> => ({ pains: [{ joint: 'diz', level, sharp: false } as Pain] })
+    expect(find(after(knee(2)), 'diz-acma')).toMatchObject({ level: 0, sets: 2, amount: 10 })
+    expect(find(after(knee(5)), 'diz-acma').paused).toBe(true)
+    expect(find(after({ effort: 8 }), 'kol-bukme').amount).toBe(8)
+    const hard = after({ effort: 8 })
+    expect(hard.days.merkez.find((i) => i.extra)!.amount).toBeLessThanOrEqual(find(hard, 'kalk-otur').amount)
+  })
+  it('keeps progress beyond the new start', () => {
+    const r = v2()
+    r.plan.days.ust.find((i) => i.exerciseId === 'kol-bukme')!.amount = 15
+    expect(find(dueNext([r], [], '2027-01-04')!, 'kol-bukme').amount).toBe(15)
+  })
 })

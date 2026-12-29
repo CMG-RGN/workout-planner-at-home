@@ -23,6 +23,8 @@ export interface Exercise {
   perSide: boolean
   restSec: number
   caution: string
+  /** Loads the shoulder most: needs two easy weeks and goes up one step at a time. */
+  slow?: boolean
   /** Easiest first. */
   levels: Level[]
 }
@@ -73,7 +75,7 @@ export const COOLDOWN = [
 export const EXERCISES: Exercise[] = [
   // ---------- UPPER: elbows stay by the sides, nothing overhead ----------
   {
-    id: 'kol-bukme', day: 'ust', unit: 'tekrar', start: 10, max: 15, startLevel: 1, secPerRep: 5, perSide: false, restSec: 60,
+    id: 'kol-bukme', day: 'ust', unit: 'tekrar', start: 12, max: 15, startLevel: 1, secPerRep: 5, perSide: false, restSec: 60,
     caution: 'Dirseklerini gövdenin yanında tut. Omzunu yukarı kaldırma.',
     levels: [
       { name: 'Kol Bükme (ağırlıksız)', equipment: ['sandalye'], joints: ['dirsek'],
@@ -83,7 +85,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'kurek-sikma', day: 'ust', unit: 'tekrar', start: 12, max: 15, startLevel: 0, secPerRep: 5, perSide: false, restSec: 60,
+    id: 'kurek-sikma', slow: true, day: 'ust', unit: 'tekrar', start: 12, max: 15, startLevel: 0, secPerRep: 5, perSide: false, restSec: 60,
     caution: 'Omuzlarını kulaklarına doğru kaldırma. Hareket küçük olsun.',
     levels: [
       { name: 'Kürek Kemiklerini Sıkma', equipment: ['sandalye'], joints: ['omuz'],
@@ -93,7 +95,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'bastirma', day: 'ust', unit: 'tekrar', start: 10, max: 12, startLevel: 0, secPerRep: 6, perSide: false, restSec: 60,
+    id: 'bastirma', slow: true, day: 'ust', unit: 'tekrar', start: 10, max: 12, startLevel: 0, secPerRep: 6, perSide: false, restSec: 60,
     caution: 'Nefesini tutma. Gücünün yarısından azını kullan.',
     levels: [
       { name: 'Ellerle Uyluğa Bastırma', equipment: ['sandalye'], joints: ['dirsek', 'bilek', 'omuz'],
@@ -103,7 +105,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'havlu-sikma', day: 'ust', unit: 'tekrar', start: 12, max: 15, startLevel: 0, secPerRep: 5, perSide: false, restSec: 60,
+    id: 'havlu-sikma', day: 'ust', unit: 'tekrar', start: 15, max: 20, startLevel: 0, secPerRep: 5, perSide: false, restSec: 60,
     caution: 'Nefesini tutma. Omuzların gevşek kalsın.',
     levels: [
       { name: 'Havlu Sıkma', equipment: ['sandalye', 'havlu'], joints: ['bilek'],
@@ -111,7 +113,7 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'bilek-bukme', day: 'ust', unit: 'tekrar', start: 10, max: 15, startLevel: 1, secPerRep: 4, perSide: false, restSec: 60,
+    id: 'bilek-bukme', day: 'ust', unit: 'tekrar', start: 12, max: 15, startLevel: 1, secPerRep: 4, perSide: false, restSec: 60,
     caution: 'Kolların uyluklarından ayrılmasın.',
     levels: [
       { name: 'Bilek Bükme (ağırlıksız)', equipment: ['sandalye'], joints: ['bilek'],
@@ -123,7 +125,7 @@ export const EXERCISES: Exercise[] = [
 
   // ---------- LOWER ----------
   {
-    id: 'kalk-otur', day: 'alt', unit: 'tekrar', start: 8, max: 12, startLevel: 1, secPerRep: 7, perSide: false, restSec: 90,
+    id: 'kalk-otur', day: 'alt', unit: 'tekrar', start: 10, max: 12, startLevel: 1, secPerRep: 7, perSide: false, restSec: 90,
     caution: 'Sandalye duvara dayalı olsun. Başın dönerse hemen otur.',
     levels: [
       { name: 'Kalk Otur (minderli, el destekli)', equipment: ['sandalye', 'sert minder'], joints: ['diz', 'kalca', 'omuz'],
@@ -143,11 +145,11 @@ export const EXERCISES: Exercise[] = [
       { name: 'Oturarak Diz Açma', equipment: ['sandalye'], joints: ['diz'],
         how: 'Dik otur. Bir bacağını yavaşça öne doğru uzat, 2 saniye tut, indir.' },
       { name: 'Oturarak Diz Açma (1 kg)', equipment: ['sandalye', '1 kg bilek ağırlığı'], joints: ['diz', 'ayak_bilegi'],
-        how: 'Ağırlığı ayak bileğine tak. Bacağını yavaşça öne uzat, 2 saniye tut, indir.' },
+        how: 'Ağırlığı ayak bileğine tak. Bacağını yavaşça öne uzat, 2 saniye tut, indir. Bir bacak bitince ağırlığı diğerine tak.' },
     ],
   },
   {
-    id: 'topuk-kaldirma', day: 'alt', unit: 'tekrar', start: 10, max: 15, startLevel: 1, secPerRep: 4, perSide: false, restSec: 60,
+    id: 'topuk-kaldirma', day: 'alt', unit: 'tekrar', start: 12, max: 15, startLevel: 1, secPerRep: 4, perSide: false, restSec: 60,
     caution: 'Yavaş in, topuklarını yere bırakma.',
     levels: [
       { name: 'Oturarak Topuk Kaldırma', equipment: ['sandalye'], joints: ['ayak_bilegi'],
@@ -165,13 +167,15 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'yana-acma', day: 'alt', unit: 'tekrar', start: 8, max: 12, startLevel: 1, secPerRep: 4, perSide: true, restSec: 60,
+    id: 'yana-acma', day: 'alt', unit: 'tekrar', start: 8, max: 12, startLevel: 2, secPerRep: 4, perSide: true, restSec: 60,
     caution: 'Gövdeni yana yatırma. Hareket küçük olsun.',
     levels: [
       { name: 'Oturarak Yana Adım', equipment: ['sandalye'], joints: ['kalca'],
         how: 'Dik otur. Bir ayağını yana doğru aç, sonra ortaya getir.' },
       { name: 'Ayakta Yana Bacak Açma', equipment: ['sandalye', 'duvar'], joints: ['kalca'],
         how: 'Duvara dayalı sandalyeye tutun. Bir bacağını hafifçe yana aç, yavaşça indir.' },
+      { name: 'Oturarak Yana Açma (sert bant)', equipment: ['sandalye', 'sert bant (halka)'], joints: ['kalca', 'diz'],
+        how: 'Halka bandı dizlerinin hemen üstüne geçir. Ayakların yerde kalsın. Bir dizini bandı gererek yavaşça yana aç, yavaşça geri getir.' },
     ],
   },
 
@@ -185,11 +189,13 @@ export const EXERCISES: Exercise[] = [
     ],
   },
   {
-    id: 'oturarak-yuruyus', day: 'merkez', unit: 'tekrar', start: 8, max: 12, startLevel: 0, secPerRep: 4, perSide: true, restSec: 60,
+    id: 'oturarak-yuruyus', day: 'merkez', unit: 'tekrar', start: 8, max: 12, startLevel: 1, secPerRep: 4, perSide: true, restSec: 60,
     caution: 'Geriye yaslanma. Dizini rahat ettiğin kadar kaldır.',
     levels: [
       { name: 'Oturarak Diz Kaldırma', equipment: ['sandalye'], joints: ['kalca', 'bel'],
         how: 'Dik otur. Bir dizini biraz kaldır, yavaşça indir.' },
+      { name: 'Oturarak Diz Kaldırma (1 kg)', equipment: ['sandalye', '1 kg bilek ağırlığı'], joints: ['kalca', 'bel', 'ayak_bilegi'],
+        how: 'Ağırlığı ayak bileğine tak. Dizini biraz kaldır, yavaşça indir. Bir bacak bitince ağırlığı diğerine tak.' },
     ],
   },
   {

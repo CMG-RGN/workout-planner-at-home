@@ -1,5 +1,5 @@
 // Calendar rules around the generator. Pure functions, no network.
-import { DAYS, estimateMinutes, exercise, firstPlan, isStopPain, keyOf, nextPlan } from './generator'
+import { DAYS, RULES, estimateMinutes, exercise, firstPlan, fitTime, isStopPain, keyOf, nextPlan } from './generator'
 import type { Plan, PlanItem, SessionLog } from './generator'
 import type { Day } from './exercises'
 
@@ -30,7 +30,13 @@ export interface PlanRow { id: string; user_id: string; week: number; plan: Plan
 export interface LogRow { plan_id: string; day: string; log: LogDoc }
 export interface Entry { key: string; group: Day; item: PlanItem }
 
-const VERSION = 2
+const VERSION = 3
+/** Starting [level, amount] in version 2, to tell apart exercises that were made easier since. */
+const V2_START: Record<string, [number, number]> = {
+  'kol-bukme': [1, 10], 'kurek-sikma': [0, 12], bastirma: [0, 10], 'havlu-sikma': [0, 12], 'bilek-bukme': [1, 10],
+  'kalk-otur': [1, 8], 'diz-acma': [1, 10], 'topuk-kaldirma': [1, 10], 'ayak-ucu': [0, 12], 'yana-acma': [1, 8],
+  'karin-sikma': [0, 8], 'oturarak-yuruyus': [0, 8], yaslanma: [0, 8], 'agirlik-aktarma': [0, 8], denge: [1, 20],
+}
 const GROUP_OFFSET: Record<Day, number> = { ust: 0, alt: 2, merkez: 4 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -48,8 +54,24 @@ export function firstDoc(today: string): PlanDoc {
   return { ...p, v: VERSION, weekStart: mondayOf(today), layout, usual: layout }
 }
 
-/** Lifts an old, lighter plan to the current starting volume. Paused exercises stay paused. */
-function lift<P extends Plan>(p: P): P {
+/** Version 2 to the current start. Exercises that are paused or were made easier stay as they are, and progress is never lost. */
+function raise(i: PlanItem): PlanItem {
+  const e = exercise(i.exerciseId), [level, amount] = V2_START[i.exerciseId]
+  const eased = i.level < level || (i.level === level && i.amount < amount) || i.sets < (i.extra ? RULES.extraSets : RULES.startSets)
+  if (i.paused || eased || i.level > e.startLevel) return i
+  if (i.level < e.startLevel) return { ...i, level: e.startLevel, amount: e.start, sets: Math.min(i.sets, RULES.startSets), easyStreak: 0 }
+  return i.amount < e.start ? { ...i, amount: e.start, easyStreak: 0 } : i
+}
+
+/** Lifts an older, lighter plan to the current starting volume. */
+function lift<P extends Plan>(p: P, from: number): P {
+  if (from >= 2) {
+    const days = { ust: fitTime(p.days.ust.map(raise)), alt: fitTime(p.days.alt.map(raise)), merkez: p.days.merkez.map(raise) }
+    // The bonus set never asks for more than the main exercise.
+    days.merkez = fitTime(days.merkez.map((i) => (i.extra
+      ? { ...i, amount: Math.min(i.amount, days.alt.find((x) => x.exerciseId === i.exerciseId)!.amount) } : i)))
+    return { ...p, days }
+  }
   const fresh = firstPlan()
   const up = (g: Day) => p.days[g].map((i) => (i.paused ? i : { ...i, ...fresh.days[g].find((x) => x.exerciseId === i.exerciseId) }))
   return { ...p, days: { ust: up('ust'), alt: up('alt'), merkez: up('merkez') } }
@@ -81,7 +103,7 @@ export function repaired(plans: PlanRow[], logs: LogRow[], today: string): PlanR
   if (!row || logsOf(row, logs).length) return null
   const early = plans.length === 1 && row.plan.weekStart > mondayOf(today)
   if (row.plan.v === VERSION && !early) return null
-  return { ...row, plan: { ...(row.plan.v === VERSION ? row.plan : lift(row.plan)), v: VERSION, weekStart: early ? mondayOf(today) : row.plan.weekStart } }
+  return { ...row, plan: { ...(row.plan.v === VERSION ? row.plan : lift(row.plan, row.plan.v)), v: VERSION, weekStart: early ? mondayOf(today) : row.plan.weekStart } }
 }
 
 export const entries = (doc: PlanDoc): Entry[] =>
@@ -123,7 +145,7 @@ export function dueNext(plans: PlanRow[], logs: LogRow[], today: string): PlanDo
   if (!allDone && monday <= plan.weekStart) return null
   const next = nextPlan(plan, own), following = addDays(plan.weekStart, 7)
   return {
-    ...(plan.v === VERSION ? next : lift(next)), v: VERSION,
+    ...(plan.v === VERSION ? next : lift(next, plan.v)), v: VERSION,
     weekStart: following > monday ? following : monday, layout: plan.usual, usual: plan.usual,
   }
 }

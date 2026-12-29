@@ -23,7 +23,7 @@ export interface FrontPose {
   squeeze: number
 }
 export type Prop =
-  | 'chair' | 'cushion' | 'support' | 'wall' | 'dumbbell' | 'cuff' | 'band' | 'towel' | 'supportSide' | 'chairFront' | 'chairBack'
+  | 'chair' | 'cushion' | 'support' | 'wall' | 'dumbbell' | 'cuff' | 'band' | 'towel' | 'loop' | 'supportSide' | 'chairFront' | 'chairBack'
 
 interface Base { props: Prop[]; box?: [number, number, number, number]; arrow?: { from: P; to: P }; /** Relative time of each move between poses. */ times: number[] }
 export interface SideScene extends Base { view: 'side'; poses: SidePose[] }
@@ -139,13 +139,16 @@ export const SCENES: Record<string, Scene[]> = {
       poses: two(fsit(), fsit({ rk: [190, 227], ra: [208, 283] })) },
     { view: 'front', props: ['supportSide'], box: STANDING, times: SLOW, arrow: { from: [112, 246], to: [84, 238] },
       poses: two(fstand(), fstand({ lk: [120, 216], la: [102, 278] })) },
+    { view: 'front', props: ['chairFront', 'loop'], box: [40, 66, 220, 244], times: SLOW, arrow: { from: [206, 250], to: [232, 250] },
+      poses: two(fsit(), fsit({ rk: [194, 227], rh: [180, 209], re: [188, 176] })) },
   ],
   'karin-sikma': [
     { view: 'side', props: ['chair'], box: [50, 70, 170, 170], times: LONG, arrow: { from: [174, 168], to: [148, 168] },
       poses: two(sit({ arm: { to: [164, 199], hand: 10 } }), sit({ arm: { to: [164, 199], hand: 10 }, belly: 1 })) },
   ],
-  'oturarak-yuruyus': [{ view: 'side', props: ['chair'], box: SEATED, times: SLOW, arrow: { from: [206, 226], to: [206, 192] },
-    poses: two(sit({ arm: { to: [136, 206], hand: 40 } }), sit({ arm: { to: [136, 206], hand: 40 }, near: { ankle: [178, 256], foot: 4 } })) }],
+  'oturarak-yuruyus': [[] as Prop[], ['cuff'] as Prop[]].map((extra): Scene => ({
+    view: 'side', props: ['chair', ...extra], box: SEATED, times: SLOW, arrow: { from: [206, 226], to: [206, 192] },
+    poses: two(sit({ arm: { to: [136, 206], hand: 40 } }), sit({ arm: { to: [136, 206], hand: 40 }, near: { ankle: [178, 256], foot: 4 } })) })),
   yaslanma: [{ view: 'side', props: ['chair'], box: [40, 48, 210, 262], times: SLOW, arrow: { from: [126, 62], to: [94, 64] },
     poses: two(sit({ hip: [128, 211], lean: 4, near: flat([188, 283]), far: flat([196, 283]) }),
       sit({ hip: [128, 211], lean: -17, near: flat([188, 283]), far: flat([196, 283]), arm: { to: [156, 198], hand: 10 } })) }],

@@ -146,6 +146,7 @@ function Front({ s, p }: { s: FrontScene; p: FrontPose }) {
         <Limb pts={[[hx - 12, hy], p.lk]} w={24} c={C.pants} /><Limb pts={[p.lk, p.la]} w={17} c={C.pants} />
         <Limb pts={[[hx + 12, hy], p.rk]} w={24} c={C.pants} /><Limb pts={[p.rk, p.ra]} w={17} c={C.pants} />
         {shoe(p.la)}{shoe(p.ra)}
+        {has('loop') && <Limb pts={[[p.lk[0] - 9, p.lk[1] - 5], [p.rk[0] + 9, p.rk[1] - 5]]} w={9} c={C.prop} />}
       </>}
       {s.back && <rect x={hx - 28} y={hy - 14} width="56" height="26" rx="12" fill={C.pants} />}
       <Limb pts={[p.sh, [sx, sy - 20]]} w={14} c={C.skinFar} />

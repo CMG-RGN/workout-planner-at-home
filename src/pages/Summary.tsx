@@ -70,6 +70,10 @@ export function Summary({ store }: { store: Store }) {
           {days.map(({ offset, log: l, list }) => {
             const planned = list.reduce((s, e) => s + e.item.sets, 0)
             const did = l?.exercises.reduce((s, x) => s + x.setsDone, 0) ?? 0
+            // Exercises she rated harder or easier than the middle.
+            const rated = (ok: (n: number) => boolean) => list.filter((e) => ok(l?.exercises.find((x) => x.key === e.key)?.effort ?? 6))
+              .map((e) => exercise(e.item.exerciseId).levels[e.item.level].name).join(', ')
+            const hard = rated((n) => n >= 8), easy = rated((n) => n <= 4)
             return (
               <article key={offset} className={classOf(list)}>
                 <DayMark groups={groupsOf(list)} />
@@ -78,6 +82,8 @@ export function Summary({ store }: { store: Store }) {
                   <div className="meter"><span>{did} / {planned} set</span><progress max={planned || 1} value={did} /></div>
                   <div className="meter"><span>{effortName(l.effort)}</span><span className="dots" aria-hidden="true">{EFFORTS.map(([n]) => <i key={n} className={n <= l.effort ? 'on' : ''} />)}</span></div>
                   {(l.needsLongerRest || l.problem || l.note) && <p className="extra">{[l.needsLongerRest && 'Daha uzun mola istedin.', l.problem && `Yarım kaldı: ${l.problem.toLocaleLowerCase('tr')}.`, l.note && `“${l.note}”`].filter(Boolean).join(' ')}</p>}
+                  {hard && <p className="extra">Zor gelenler: {hard}.</p>}
+                  {easy && <p className="extra">Kolay gelenler: {easy}.</p>}
                 </>}
               </article>
             )

@@ -13,7 +13,8 @@ const REASONS = ['Yoruldum', 'Ağrım oldu', 'Hareketi anlamadım', 'Vaktim olma
 export function Survey({ store, plan, offset, list }: { store: Store; plan: PlanRow; offset: number; list: Entry[] }) {
   // Read once: saving clears it.
   const [progress] = useState(() => readProgress(plan.id, list))
-  const sets = list.map((e, k) => ({ key: e.key, exerciseId: e.item.exerciseId, setsDone: progress?.done[k] ?? 0, amountDone: e.item.amount }))
+  const sets = list.map((e, k) => ({ key: e.key, exerciseId: e.item.exerciseId, setsDone: progress?.done[k] ?? 0, amountDone: e.item.amount,
+    ...(progress?.efforts?.[k] && { effort: progress.efforts[k] }) }))
   const complete = list.every((e, k) => sets[k].setsDone >= e.item.sets)
   const [step, setStep] = useState(0)
   const [effort, setEffort] = useState(0)
@@ -56,7 +57,7 @@ export function Survey({ store, plan, offset, list }: { store: Store; plan: Plan
       <p className="kicker">{titleOf(list)}, soru {step + 1} / {total}</p>
 
       {step === 0 && <>
-        <h1>Antrenman nasıldı?</h1>
+        <h1>Antrenmanın tamamı nasıldı?</h1>
         <div className="opts">{EFFORTS.map(([n, t]) => <button key={n} aria-pressed={effort === n} className={pick(effort === n)} onClick={() => setEffort(n)}>{t}</button>)}</div>
         <h2>Molalar yetti mi?</h2>
         <div className="opts two">

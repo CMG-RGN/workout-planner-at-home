@@ -6,9 +6,9 @@ import type { PlanItem } from '../plan/generator'
 import { minutes } from '../plan/week'
 import type { Entry, PlanRow } from '../plan/week'
 import { local, today } from '../store'
-import { amountText, classOf, go, titleOf } from '../ui'
+import { EFFORTS, amountText, classOf, go, titleOf } from '../ui'
 
-export interface Progress { planId: string; /** Which exercises this belongs to. */ keys: string; date: string; step: number; /** Finished sets per item. */ done: number[] }
+export interface Progress { planId: string; /** Which exercises this belongs to. */ keys: string; date: string; step: number; /** Finished sets per item. */ done: number[]; /** Answer per item, 0 = none. */ efforts?: number[] }
 const keysOf = (list: Entry[]) => list.map((e) => `${e.key}/${e.item.level}/${e.item.sets}`).join()
 export const readProgress = (planId: string, list: Entry[]): Progress | null => {
   const p = local.get<Progress>('ilerleme')
@@ -20,11 +20,12 @@ const STANDING = new Set(EXERCISES.flatMap((e) => e.levels).filter((l) => /^Ayak
 type Step =
   | { kind: 'timed'; title: string; name: string; sec: number; how?: string }
   | { kind: 'set'; item: PlanItem; index: number; set: number }
-  | { kind: 'rest'; sec: number }
+  /** rate: the item that just ended. */
+  | { kind: 'rest'; sec: number; rate?: number }
 
 function stepsOf(items: PlanItem[]): Step[] {
   const sets = items.flatMap((item, index) =>
-    Array.from({ length: item.sets }, (_, k): Step[] => [{ kind: 'set', item, index, set: k + 1 }, { kind: 'rest', sec: item.restSec }]).flat())
+    Array.from({ length: item.sets }, (_, k): Step[] => [{ kind: 'set', item, index, set: k + 1 }, { kind: 'rest', sec: item.restSec, ...(k + 1 === item.sets && { rate: index }) }]).flat())
   return [
     ...warmupFor(items).map(({ name, sec, how }): Step => ({ kind: 'timed', title: 'Isınma', name, sec, how })),
     ...sets,
@@ -155,12 +156,20 @@ export function Workout({ plan, offset, list, preview }: { plan: PlanRow; offset
         </>
       })()}
 
-      {s.kind === 'rest' && <div className="pause">
+      {s.kind === 'rest' && <div className={`pause ${s.rate !== undefined ? 'rating' : ''}`}>
         <p className="kicker">Mola</p>
         <h1>Otur, nefesini topla</h1>
         <Timer sec={s.sec} auto />
+        {s.rate !== undefined && <>
+          <h2>{exercise(items[s.rate].exerciseId).levels[items[s.rate].level].name} nasıldı?</h2>
+          <div className="opts rate">{EFFORTS.map(([n, t]) => {
+            const on = p.efforts?.[s.rate!] === n
+            return <button key={n} aria-pressed={on} className={`opt ${on ? 'on' : ''}`}
+              onClick={() => save({ ...p, efforts: items.map((_, i) => (i === s.rate ? n : p.efforts?.[i] ?? 0)) })}>{t}</button>
+          })}</div>
+        </>}
         <p>Sırada: <b>{nextName}</b></p>
-        <p className="muted">Süre dolsa da acele etme. Hazır olunca devam et.</p>
+        {s.rate === undefined && <p className="muted">Süre dolsa da acele etme. Hazır olunca devam et.</p>}
         <div className="actions"><button className="btn big" onClick={() => next()}>Hazırım</button></div>
       </div>}
 

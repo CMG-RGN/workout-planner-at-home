@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXTRA_SCENES } from '../figure/scenes'
+import { EXTRA_SCENES, SCENES } from '../figure/scenes'
 import { COOLDOWN, EXERCISES, WARMUP } from './exercises'
 import { DAYS, RULES, estimateMinutes, firstPlan, keyOf, nextPlan, warmupFor } from './generator'
 import type { Plan, SessionLog } from './generator'
@@ -25,6 +25,7 @@ describe('first plan', () => {
       expect(estimateMinutes(p.days[d])).toBeLessThanOrEqual(40)
     }
   })
+  it('every level has a figure', () => { for (const e of EXERCISES) expect(SCENES[e.id], e.id).toHaveLength(e.levels.length) })
   it('start levels exist', () => { for (const e of EXERCISES) expect(e.levels[e.startLevel]).toBeDefined() })
 })
 
@@ -58,13 +59,29 @@ describe('warm-up', () => {
 })
 
 describe('progression', () => {
-  it('repeats the first week, then increases at most 3 exercises per group', () => {
-    expect(load(run(1))).toEqual(load(firstPlan()))
-    DAYS.forEach((_, d) => {
-      const changed = load(run(2))[d].filter((x, i) => JSON.stringify(x) !== JSON.stringify(load(run(1))[d][i]))
-      expect(changed.length).toBeGreaterThan(0)
-      expect(changed.length).toBeLessThanOrEqual(3)
-    })
+  const rate = (p: Plan, id: string, effort: number, whole = 4) =>
+    week(p, { effort: whole }).map((l) => ({ ...l, exercises: l.exercises.map((x) => (x.exerciseId === id ? { ...x, effort } : x)) }))
+  it('one easy week is enough, and very easy counts double', () => {
+    const p = firstPlan()
+    expect(item(nextPlan(p, week(p)), 'havlu-sikma').amount).toBe(17)
+    expect(item(nextPlan(p, week(p, { effort: 2 })), 'havlu-sikma').amount).toBe(19)
+  })
+  it('shoulder work still needs two easy weeks', () => {
+    expect(item(run(1), 'kurek-sikma').amount).toBe(12)
+    expect(item(run(2), 'kurek-sikma').amount).toBe(14)
+  })
+  it('each exercise follows its own answer', () => {
+    const p = firstPlan(), n = nextPlan(p, rate(p, 'havlu-sikma', 8))
+    expect(item(n, 'havlu-sikma').amount).toBe(12)
+    expect(item(n, 'kol-bukme').amount).toBe(14)
+    expect(item(nextPlan(p, rate(p, 'havlu-sikma', 6)), 'havlu-sikma').amount).toBe(15)
+  })
+  it('reaches the hardest sit-to-stand even when sessions are full', () => {
+    expect(item(run(8), 'kalk-otur').level).toBe(3)
+  })
+  it('a hard workout holds an exercise that was easy', () => {
+    const p = firstPlan()
+    expect(item(nextPlan(p, rate(p, 'havlu-sikma', 2, 8)), 'havlu-sikma').amount).toBe(15)
   })
   it('missed weeks do not count', () => {
     const p = nextPlan(firstPlan(), [])
@@ -95,7 +112,7 @@ describe('extra sit-to-stand', () => {
     let p = firstPlan()
     for (let n = 0; n < 52; n++) {
       expect(extra(p)).toMatchObject({ sets: 2, level: main(p).level })
-      expect(extra(p).amount).toBeLessThanOrEqual(8)
+      expect(extra(p).amount).toBeLessThanOrEqual(10)
       p = nextPlan(p, week(p))
     }
   })
@@ -138,9 +155,9 @@ describe('pain', () => {
 describe('effort and rest', () => {
   it('reduces after high effort or low completion, repeats at 6-7', () => {
     const p = firstPlan()
-    expect(item(nextPlan(p, week(p, { effort: 8 })), 'kol-bukme').amount).toBe(8)
+    expect(item(nextPlan(p, week(p, { effort: 8 })), 'kol-bukme').amount).toBe(9)
     const part = week(p).map((l) => ({ ...l, exercises: l.exercises.map((x) => ({ ...x, setsDone: 1 })) }))
-    expect(item(nextPlan(p, part), 'kol-bukme').amount).toBe(8)
+    expect(item(nextPlan(p, part), 'kol-bukme').amount).toBe(9)
     expect(load(nextPlan(p, week(p, { effort: 7 })))).toEqual(load(p))
   })
   it('lengthens rests up to 3 minutes within the time limit', () => {
